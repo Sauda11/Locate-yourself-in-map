@@ -1,43 +1,67 @@
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html>
 <head>
-    <script src="https://js.api.here.com/v3/1/mapsjs-core.js?type=text/javascript" charset=utf-8"></script>
-    <script src="https://js.api.here.com/v3/1/mapsjs-service.js?type=text/javascript" charset=utf-8"></script>
+  <meta charset="utf-8" />
+  <title>Map Location Finder</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+    form { padding: 12px; }
+    #mapContainer { width: 100vw; height: 80vh; }
+  </style>
 </head>
+
 <body>
-    <div style="width: 100vw; height: 100vh" id="mapContainer"></div>
-    <script>
-    // Initialize the platform object:
-    var platform = new H.Service.Platform({`apikey`: `{{apikey}}`});
+  <form method="POST" action="/">
+    <label>Enter the location here:</label>
+    <input type="text" name="location" required>
+    <button type="submit">Search</button>
+  </form>
 
-    const lat = {{data.latitude}};
-    const lon = {{data.longitude}};
+  {% if error %}
+    <p style="padding: 0 12px; color: red;">{{ error }}</p>
+  {% endif %}
 
-    // Obtain the default map types from the platform object
-    var defaultLayers = platform.createDefaultLayers();
+  {% if data and data.latitude and data.longitude %}
+    <h1 style="padding: 0 12px;">Details</h1>
+    <p style="padding: 0 12px;">The latitude is {{ data.latitude }}</p>
+    <p style="padding: 0 12px;">The longitude is {{ data.longitude }}</p>
+  {% endif %}
 
-    // Instantiate (and display) a map object:
-    var map = new H.Map(
-    document.getElementById('mapContainer'),
-    defaultLayers.vector.normal.map,
-    {
-    zoom: 10,
-    center: {lat: lat, lng: lon}
+  <!-- put values safely into HTML attributes -->
+  <div
+    id="mapContainer"
+    data-lat="{{ data.latitude if data and data.latitude else '' }}"
+    data-lon="{{ data.longitude if data and data.longitude else '' }}"
+  ></div>
+
+  <script>
+    const container = document.getElementById("mapContainer");
+    const latStr = container.dataset.lat;
+    const lonStr = container.dataset.lon;
+
+    // defaults so map always shows
+    let lat = 20.5937, lon = 78.9629, zoom = 4;
+
+    if (latStr && lonStr) {
+      lat = parseFloat(latStr);
+      lon = parseFloat(lonStr);
+      zoom = 12;
     }
-    );
 
-    const marker = new H.Map.Marker({lat: lat, lng: lon});
-    // Add the marker to the map:
-    map.addObject(marker);
+    const map = L.map("mapContainer").setView([lat, lon], zoom);
 
-    </script>
-    {%if data and data.latitude and data.longitude %}
-    <h1>Details</h1>
-    <p>The latitude is {{data.latitude}}</p>
-    <p>The longitude is {{data.longitude}}</p>
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
 
-    {%else%}
-    <p>{{error}}</p>
-    {%endif%}
-    </body>
+    if (latStr && lonStr) {
+      L.marker([lat, lon]).addTo(map);
+    }
+  </script>
+</body>
 </html>
